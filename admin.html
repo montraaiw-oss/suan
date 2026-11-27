@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><link rel="manifest" href="admin.webmanifest"><meta name="theme-color" content="#1b7a2e"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>หลังบ้านสวนทุเรียน</title>
+<style>
+:root{--bg:#f6f7f4;--c:#fff;--t:#1b1b1b;--m:#6b6b6b;--b:#dcdcd4;--g:#2e7d32}
+@media(prefers-color-scheme:dark){:root{--bg:#161814;--c:#20231e;--t:#eee;--m:#a0a39a;--b:#3a3d35}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--t)}
+nav{display:flex;gap:6px;padding:8px;position:sticky;top:0;background:var(--bg);z-index:5;overflow-x:auto}nav button{flex:1;white-space:nowrap}
+button,input,select{font:inherit;padding:9px 10px;border:1px solid var(--b);border-radius:8px;background:var(--c);color:var(--t)}input,select{width:100%}button{cursor:pointer}
+.p,nav .on{background:var(--g)!important;color:#fff!important;border-color:var(--g)!important}
+main{padding:4px 12px 80px;max-width:860px;margin:auto}.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px;margin:10px 0}
+label{display:block;font-size:13px;color:var(--m);margin:8px 0 2px}small{color:var(--m)}.r2{display:flex;gap:8px}.r2>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:460px;margin-top:8px}
+.cell{aspect-ratio:1;padding:0;font-size:10px;color:#fff;border:2px solid transparent;border-radius:5px;min-width:0}.young{opacity:.5;border:2px dashed currentColor}
+.hi{padding:6px 0;border-top:1px solid var(--b);font-size:14px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.badge{background:#c0392b;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}.x{text-decoration:line-through;opacity:.5}
+.mini{padding:3px 9px;font-size:13px;margin-left:6px}
+#toast{display:none;position:fixed;top:56px;left:12px;right:12px;background:#222;color:#fff;padding:12px;border-radius:10px;z-index:9;text-align:center}
+.labs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.lab{border:1px dashed #999;padding:6px;text-align:center;break-inside:avoid;background:#fff;color:#000}.lab .q{display:flex;justify-content:center}
+@media print{nav,.noprint{display:none!important}body{background:#fff}main{max-width:none;padding:0}}
+</style></head><body>
+<nav id=nav></nav><main id=v>กำลังโหลด...</main><div id=toast></div>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BASE=WORK_URL||new URL('index.html',location.href).href;let CFG={cats:[],evTypes:[],probs:[]},KEY='';
+const p0=new URLSearchParams(location.search).get('key');if(p0){try{localStorage.setItem('ak',p0)}catch(e){}history.replaceState(null,'',location.pathname)}
+const getKey=()=>{try{KEY=localStorage.getItem('ak')||''}catch(e){}if(!KEY){KEY=(prompt('รหัสเจ้าของ (ADMIN_KEY)')||'').trim();try{localStorage.setItem('ak',KEY)}catch(e){}}return KEY};
+const run=async(f,...a)=>{try{return await api(f,[getKey(),...a])}catch(e){if(/สิทธิ์/.test(e.message)){try{localStorage.removeItem('ak')}catch(x){}}throw e}};
+const iso=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),ago=d=>Math.round((Date.now()-new Date(d))/864e5);
+const PAL=['#2e7d32','#e08a00','#7b3fa0','#1f6fb5','#c0392b','#00838f'],AC=['#9e9e9e','#2e7d32','#b7791f','#c0392b'];
+let S={trees:[],log:[],problems:[],plots:[],names:[]},tab='log',mode='v',FV='',LD=iso();
+const vars=()=>[...new Set(S.trees.map(t=>t.v).filter(Boolean))],vc=v=>PAL[vars().indexOf(v)%PAL.length]||'#888';
+const pn=k=>(S.plots.find(p=>p.k==k)||{}).n||k,ci=k=>(CFG.cats.find(c=>c.k==k)||{}).icon||'';
+const rng=s=>{const a=String(s).split(',').map(Number).filter(Boolean).sort((x,y)=>x-y),o=[];let i=0;while(i<a.length){let j=i;while(j+1<a.length&&a[j+1]==a[j]+1)j++;o.push(j>i?a[i]+'–'+a[j]:a[i]);i=j+1}return o.join(', ')};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
+const fail=e=>toast('ผิดพลาด: '+(e&&e.message||e));
+async function reload(){S=await run('adminAll');CFG=S.cfg}
+function nav(x,a){tab=x;const nb=S.problems.filter(p=>p.st=='ใหม่').length;
+ $('#nav').innerHTML=[['log','งานที่ทำ'],['map','ผังสวน'],['prob','ปัญหา'+(nb?` <span class=badge>${nb}</span>`:'')],['bulk','บันทึกหมู่'],['qr','ป้าย QR']].map(t=>`<button class="${t[0]==x?'on':''}" onclick="nav('${t[0]}')">${t[1]}</button>`).join('');
+ ({log:vLog,map:vMap,prob:vProb,bulk:vBulk,qr:vQR,tree:vTree})[x](a)}
+function vLog(){
+ const L=S.log.filter(l=>!LD||l.d==LD),ok=L.filter(l=>l.st=='ปกติ');
+ let h=`<div class=card><label>วันที่</label><div class=r2><input type=date value="${LD}" onchange="LD=this.value;vLog()"><button onclick="LD=iso();vLog()">วันนี้</button><button onclick="LD='';vLog()">ทั้งหมด</button></div>
+ <p><b>${ok.length} รายการ</b> · ต้นที่ทำ ${ok.reduce((s,l)=>s+Number(l.n||0),0)} ต้น-ครั้ง <small>(แสดงล่าสุดไม่เกิน 150 รายการ)</small></p></div>`;
+ CFG.cats.forEach(c=>{const a=L.filter(l=>l.cat==c.k);if(!a.length)return;
+  h+=`<div class=card><b>${c.icon} ${esc(c.k)}</b> <small>${a.filter(l=>l.st=='ปกติ').length} รายการ</small>`+a.map(l=>`<div class="hi ${l.st!='ปกติ'?'x':''}">${esc(pn(l.plot))} · แถว ${rng(l.rows)} · ${l.n} ต้น${l.detail?' · <b>'+esc(l.detail)+'</b>':''}<br><small>${esc(l.by)} · ${l.d} ${esc(l.t)}${l.st!='ปกติ'?' · ยกเลิกแล้ว':''}</small>${l.st=='ปกติ'?`<button class=mini onclick="cancelLog('${l.id}')">ยกเลิก</button>`:''}</div>`).join('')+'</div>'});
+ if(!L.length)h+='<div class=card><small>ไม่มีรายการในวันที่เลือก</small></div>';
+ h+='<div class=card><small>แก้รายชื่อคนงานที่ชีต Orchard_Workers · แก้สูตรปุ๋ย/ยาที่ชีต Orchard_Formulas (แถวละ 1 รายการ คอลัมน์ A = ใส่ปุ๋ย หรือ พ่นยา)</small></div>';
+ $('#v').innerHTML=h}
+async function cancelLog(id){if(!confirm('ยกเลิกรายการนี้ ข้อมูลกิจกรรมของต้นที่เกี่ยวข้องจะถูกลบออก?'))return;try{await run('adminCancelLog',id);await reload();toast('ยกเลิกแล้ว');vLog()}catch(e){fail(e)}}
+const age=d=>{if(!d)return 0;const n=ago(d);return n<=7?1:n<=30?2:3};
+function vMap(){
+ const T=S.trees,pr=T.filter(t=>t.pr).length,cat=mode!='v'?mode:'';
+ const col=t=>mode=='v'?vc(t.v):AC[age(t.lc[mode])];
+ let h=`<div class=card><b>ทั้งสวน ${T.length} ต้น</b> · ให้ผล ${pr} · ยังไม่ให้ผล ${T.length-pr}<br><small>${vars().map(v=>`<i class=dot style="background:${vc(v)}"></i>${esc(v)} ${T.filter(t=>t.v==v).length}`).join(' · ')}</small></div>
+ <label>ดูผังตาม</label><select onchange="mode=this.value;vMap()"><option value="v" ${mode=='v'?'selected':''}>สายพันธุ์</option>${CFG.cats.map(c=>`<option value="${c.k}" ${mode==c.k?'selected':''}>${c.icon} ครั้งล่าสุดที่ ${esc(c.k)}</option>`).join('')}</select>
+ <label>เน้นสายพันธุ์</label><select onchange="FV=this.value;vMap()"><option value="">ทั้งหมด</option>${vars().map(v=>`<option ${v==FV?'selected':''}>${esc(v)}</option>`).join('')}</select>
+ <p><small>${mode=='v'?'สีจาง/เส้นประ = ยังไม่ให้ผล':'เทา=ยังไม่เคยทำ · เขียว ≤7 วัน · เหลือง ≤30 วัน · แดง >30 วัน'} · กดที่ต้นเพื่อดู/แก้</small></p>`;
+ S.plots.forEach(p=>{h+=`<div class=card><b>${esc(p.n)}</b><div class=grid>${T.filter(t=>t.p==p.k).map(t=>{const c=col(t);
+  return `<button class="cell ${mode=='v'&&!t.pr?'young':''}" style="background:${c};color:${c};${FV&&t.v!=FV?'opacity:.15':''}" title="${esc(t.id+' '+t.v+(cat&&t.lc[cat]?' · '+cat+' '+t.lc[cat]:''))}" onclick="nav('tree','${t.id}')"><span style="color:#fff">${t.pos}</span></button>`}).join('')}</div></div>`});
+ $('#v').innerHTML=h}
+async function vTree(id){
+ $('#v').innerHTML='กำลังโหลด...';let t;try{t=await run('adminTree',id)}catch(e){return fail(e)}if(!t)return $('#v').innerHTML='ไม่พบต้นนี้';
+ $('#v').innerHTML=`<button onclick="nav('map')">← ผังสวน</button><div class=card><h2 style="margin:0">${t.id}</h2><small>${esc(pn(t.p))} · แถว ${t.row} ต้น ${t.pos}</small>
+ <label>สายพันธุ์</label><input id=tv list=dl value="${esc(t.v)}"><datalist id=dl>${vars().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+ <label>สถานะผลผลิต</label><select id=ts><option ${t.pr=='ให้ผลผลิต'?'selected':''}>ให้ผลผลิต</option><option ${t.pr!='ให้ผลผลิต'?'selected':''}>ยังไม่ให้ผล</option></select>
+ <label>วันที่ปลูก</label><input id=tp type=date value="${esc(t.plant)}"><label>หมายเหตุ</label><input id=tn value="${esc(t.note)}">
+ <p><button class=p onclick="saveTree('${t.id}')">บันทึกข้อมูลต้น</button></p></div>
+ <div class=card><b>บันทึกกิจกรรม</b><label>กิจกรรม</label><select id=et>${CFG.evTypes.map(x=>`<option>${x}</option>`).join('')}</select><label>วันที่</label><input id=ed type=date value="${iso()}"><label>รายละเอียด</label><input id=ex>
+ <p><button class=p onclick="saveEv('${t.id}')">บันทึก</button></p></div>
+ <div class=card><b>ประวัติ</b>${t.ev.map(e=>`<div class=hi>${e.d} · ${ci(e.type)} <b>${esc(e.type)}</b> ${esc(e.detail)} <small>${esc(e.by)}</small></div>`).join('')||'<small>ยังไม่มี</small>'}</div>
+ <div class=card><b>ผลผลิต</b><div class=r2><input id=hn type=number placeholder="จำนวนผล"><input id=hk type=number step=.1 placeholder="น้ำหนักรวม กก."></div><label>คุณภาพ</label><input id=hq>
+ <p><button class=p onclick="saveH('${t.id}')">บันทึกผลผลิต</button></p>${t.h.map(h=>`<div class=hi>${h.d} · ${h.n} ผล · ${h.kg} กก. ${esc(h.q)}</div>`).join('')}</div>`}
+async function saveTree(id){try{await run('adminSaveTree',{id,v:$('#tv').value.trim(),pr:$('#ts').value,plant:$('#tp').value,note:$('#tn').value});await reload();toast('บันทึกแล้ว')}catch(e){fail(e)}}
+async function saveEv(id){try{await run('adminAddEvents',{ids:[id],date:$('#ed').value,type:$('#et').value,detail:$('#ex').value});await reload();toast('บันทึกแล้ว');nav('tree',id)}catch(e){fail(e)}}
+async function saveH(id){try{await run('adminAddHarvest',{id,date:iso(),n:$('#hn').value,kg:$('#hk').value,q:$('#hq').value});toast('บันทึกแล้ว');nav('tree',id)}catch(e){fail(e)}}
+function vProb(){
+ $('#v').innerHTML=S.problems.map(p=>`<div class=card><b>${esc(p.type)}</b> · ${esc(p.tree)} <small>[${p.st}]</small><br><small>${esc(p.by)} · ${esc(p.t)} ${esc(p.note)}</small>
+ <p><button onclick="nav('tree','${p.tree}')">ดูต้นนี้</button> ${p.st=='ใหม่'?`<button class=p onclick="ack('${p.id}')">รับทราบ</button>`:''}</p></div>`).join('')||'<div class=card>ยังไม่มีปัญหาที่แจ้งเข้ามา</div>'}
+async function ack(id){try{await run('adminAckProblem',id);await reload();nav('prob')}catch(e){fail(e)}}
+function sel(id,l,o){return `<label>${l}</label><select id=${id} onchange=cnt()>${o.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('')}</select>`}
+function vBulk(){
+ $('#v').innerHTML=`<div class=card><b>บันทึกหลายต้นพร้อมกัน</b><br><small>ใช้กับกิจกรรมที่เจ้าของบันทึกเอง เช่น พบดอก ติดผล (งานของคนงานให้คนงานบันทึกในแอป)</small>${sel('bp','แปลง',[['','ทุกแปลง'],...S.plots.map(p=>[p.k,p.n])])}${sel('bv','สายพันธุ์',[['','ทุกสายพันธุ์'],...vars().map(v=>[v,v])])}
+ ${sel('bs','สถานะ',[['','ทั้งหมด'],['1','ให้ผลผลิต'],['0','ยังไม่ให้ผล']])}${sel('bt','กิจกรรม',CFG.evTypes.map(x=>[x,x]))}<label>วันที่</label><input id=bd type=date value="${iso()}">
+ <label>รายละเอียด</label><input id=bx><p><b id=bc></b></p><button class=p onclick=applyB()>บันทึกให้ทุกต้นที่ตรงเงื่อนไข</button></div>`;cnt()}
+const match=()=>S.trees.filter(t=>(!$('#bp').value||t.p==$('#bp').value)&&(!$('#bv').value||t.v==$('#bv').value)&&(!$('#bs').value||String(+t.pr)==$('#bs').value));
+function cnt(){$('#bc').textContent='ตรงเงื่อนไข '+match().length+' ต้น'}
+async function applyB(){const m=match();if(!m.length)return toast('ไม่มีต้นที่ตรงเงื่อนไข');if(!confirm('บันทึก "'+$('#bt').value+'" ให้ '+m.length+' ต้น?'))return;
+ try{await run('adminAddEvents',{ids:m.map(t=>t.id),date:$('#bd').value,type:$('#bt').value,detail:$('#bx').value});await reload();toast('บันทึกแล้ว '+m.length+' ต้น')}catch(e){fail(e)}}
+function vQR(){
+ $('#v').innerHTML=`<div class="card noprint"><label>แปลง</label><select id=lp>${S.plots.map(p=>`<option value=${p.k}>${esc(p.n)}</option>`).join('')}</select>
+ <div class=r2><div><label>แถวเริ่ม</label><input id=l1 type=number value=1></div><div><label>ถึงแถว</label><input id=l2 type=number value=1></div></div>
+ <p><button class=p onclick=mkLabels()>สร้างป้าย</button> <button onclick=print()>พิมพ์</button></p><small>สแกน QR แล้วเปิดหน้าแจ้งปัญหาของคนงาน พร้อมรหัสต้นนั้น · ทดสอบสแกนป้ายกระดาษก่อนสั่งป้ายกันน้ำ</small></div><div id=lb class=labs></div>`}
+function mkLabels(){const p=$('#lp').value,a=+$('#l1').value,b=+$('#l2').value,lb=$('#lb');lb.innerHTML='';
+ S.trees.filter(t=>t.p==p&&t.row>=a&&t.row<=b).forEach(t=>{const d=document.createElement('div');d.className='lab';const q=document.createElement('div');q.className='q';d.appendChild(q);
+  new QRCode(q,{text:BASE+'?tree='+t.id,width:110,height:110});const s=document.createElement('div');s.innerHTML='<b>'+t.id+'</b><br><small>'+esc(t.v)+'</small>';d.appendChild(s);lb.appendChild(d)})}
+reload().then(()=>nav('log')).catch(fail);
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>

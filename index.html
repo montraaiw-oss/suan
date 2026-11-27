@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1b7a2e"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>งานสวน</title>
+<style>
+:root{--bg:#f4f5f0;--c:#fff;--t:#111;--m:#555;--b:#cfd1c6;--g:#1b7a2e;--r:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#121411;--c:#1e211c;--t:#f2f2f2;--m:#b0b3a8;--b:#454840}}
+*{box-sizing:border-box}html,body{margin:0}body{font:18px system-ui,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--t)}
+main{max-width:480px;margin:0 auto;padding:10px 14px 170px}
+button,input{font:inherit;color:var(--t);background:var(--c);border:2px solid var(--b);border-radius:14px;padding:10px;cursor:pointer}
+input{width:100%;cursor:text}button:disabled{opacity:.55}
+.big{display:block;width:100%;min-height:64px;font-size:20px;font-weight:600;margin:8px 0;text-align:left;padding:10px 16px}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cats button{min-height:100px;text-align:center;font-size:20px;font-weight:600;padding:8px}.cats span{display:block;font-size:36px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid3 button{min-height:62px;font-size:20px;font-weight:600;padding:4px}
+.row2{display:flex;gap:8px}.row2 button{flex:1}
+.card{background:var(--c);border:2px solid var(--b);border-radius:16px;padding:12px;margin:10px 0}
+.hi{padding:8px 0;border-top:1px solid var(--b);font-size:16px}.mini{padding:4px 10px;font-size:14px;border-radius:10px;margin-left:6px}
+.sel{background:var(--g)!important;color:#fff!important;border-color:var(--g)!important}
+.red{background:var(--r)!important;color:#fff!important;border-color:var(--r)!important}
+small,.m{color:var(--m);font-size:14px}h2{margin:10px 0 2px;font-size:24px}h3{margin:18px 0 4px;font-size:19px}
+#bar{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--b);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));z-index:6}
+#bar>div{max-width:480px;margin:0 auto}
+#q{display:none;position:sticky;top:0;background:#b36b00;color:#fff;padding:8px 12px;text-align:center;font-size:15px;z-index:7}
+#toast{display:none;position:fixed;left:12px;right:12px;top:16px;background:#111;color:#fff;padding:14px;border-radius:14px;text-align:center;z-index:9}
+</style></head><body>
+<div id="q"></div><main id="app">กำลังโหลด...</main><div id="bar"><div></div></div><div id="toast"></div>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let START=(new URLSearchParams(location.search).get('tree')||'').replace(/[^A-Za-z0-9-]/g,''),CFG={probs:[]};
+const PB={'ต้นตาย':'💀','ใบเหลือง/ใบไหม้':'🍂','แมลง/หนอน':'🐛','ผลร่วง':'🍈','อื่นๆ':'❓'};
+const run=(f,...a)=>api(f,a);
+const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const hhmm=()=>new Date().toTimeString().slice(0,5),pad=n=>String(n).padStart(3,'0');
+let S=null,me=LS.g('wn')||'',scr='home',D={},rep={},busy=false,QM=[];
+try{QM=JSON.parse(LS.g('wq')||'[]')}catch(e){}
+const pn=k=>{const p=S.plots.find(x=>x.k==k);return p?p.n:k};
+const cnt=(pl,rows)=>rows.reduce((s,r)=>s+Math.min(S.per,pl.count-(r-1)*S.per),0);
+const rng=s=>{const a=String(s).split(',').map(Number).filter(Boolean).sort((x,y)=>x-y),o=[];let i=0;while(i<a.length){let j=i;while(j+1<a.length&&a[j+1]==a[j]+1)j++;o.push(j>i?a[i]+'–'+a[j]:a[i]);i=j+1}return o.join(', ')};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)}
+const saveQ=()=>{LS.s('wq',JSON.stringify(QM));const q=$('#q');q.style.display=QM.length?'block':'none';q.textContent='⏳ รอส่ง '+QM.length+' รายการ (ส่งเองเมื่อมีสัญญาณ)'};
+function push(fn,p){QM.push([fn,p,0]);saveQ();flush()}
+async function flush(){if(busy)return;busy=true;
+  while(QM.length){try{await run(QM[0][0],QM[0][1]);QM.shift();saveQ()}
+   catch(e){if(navigator.onLine&&++QM[0][2]>=4){QM.shift();toast('ส่งไม่สำเร็จ 1 รายการ แจ้งเจ้าของ')}saveQ();break}}
+  busy=false;if(!QM.length&&S)load(true)}
+async function load(quiet){try{S=await run('workGet');CFG=S.cfg;LS.s('ws',JSON.stringify([new Date().toDateString(),S]));if(quiet&&scr!='home')return;render()}
+  catch(e){if(!S){try{const c=JSON.parse(LS.g('ws')||'null');if(c){S=c[1];CFG=S.cfg;if(c[0]!=new Date().toDateString())S.log=[];render()}}catch(x){S=null}}if(!S)$('#app').innerHTML='<h2>เปิดข้อมูลไม่ได้</h2><p class=m>ตรวจสัญญาณ แล้วลองใหม่</p><button class=big onclick=load()>ลองใหม่</button>'}}
+function render(){$('#app').innerHTML=!S?'กำลังโหลด...':!me?Wname():scr=='cat'?Wcat():scr=='rep'?Wrep():Whome();bar()}
+function go(s,x){scr=s;if(s=='cat')D={cat:x,plot:'',rows:[],formula:'',note:''};if(s=='rep')rep=START?{tree:START}:{};render();scrollTo(0,0)}
+function pickName(x){me=x;LS.s('wn',x);if(START)go('rep');else render()}
+function Wname(){return '<h2>คุณคือใคร?</h2>'+S.names.map(x=>`<button class=big onclick="pickName(this.textContent)">${esc(x)}</button>`).join('')}
+function Whome(){
+ const L=S.log;
+ return `<h2>สวัสดี ${esc(me)}</h2><small><a href="#" onclick="me='';render();return false" style="color:inherit">ไม่ใช่ฉัน / เปลี่ยนชื่อ</a></small>
+ <h3>วันนี้ทำงานอะไร?</h3><div class=cats>${S.cats.map(c=>`<button onclick="go('cat','${c.k}')"><span>${c.icon}</span>${esc(c.k)}</button>`).join('')}</div>
+ <button class="big red" style="margin-top:16px" onclick="go('rep')">⚠️ พบปัญหาที่ต้นไม้</button><h3>งานที่ทำวันนี้</h3>`+
+ (L.length?S.cats.map(c=>{const a=L.filter(l=>l.cat==c.k);return a.length?`<div class=card><b>${c.icon} ${esc(c.k)}</b> <small>${a.length} รายการ</small>`+
+  a.map(l=>`<div class=hi>${esc(pn(l.plot))} · แถว ${rng(l.rows)} · ${l.n} ต้น${l.detail?'<br>'+esc(l.detail):''}<br><small>${esc(l.by)} ${esc(l.t)}</small>${l.by==me?`<button class=mini onclick="cancel('${l.id}')">ยกเลิก</button>`:''}</div>`).join('')+'</div>':''}).join(''):'<div class=card><small>ยังไม่มีการบันทึกวันนี้</small></div>');
+}
+function Wcat(){
+ const c=S.cats.find(x=>x.k==D.cat),pl=S.plots.find(x=>x.k==D.plot);
+ let h=`<button onclick="go('home')">← กลับ</button><h2>${c.icon} ${esc(c.k)}</h2><h3>1. เลือกแปลง</h3>`+
+  S.plots.map(p=>`<button class="big ${p.k==D.plot?'sel':''}" onclick="pick('${p.k}')">${esc(p.n)}</button>`).join('');
+ if(pl){const nr=Math.ceil(pl.count/S.per);
+  h+=`<h3>2. เลือกแถว <small>(แตะได้หลายแถว)</small></h3><div class=row2><button onclick="allRows()">เลือกทั้งแปลง</button><button onclick="D.rows=[];render()">ล้าง</button></div><div class=grid3 style="margin-top:8px">`+
+   Array.from({length:nr},(_,i)=>i+1).map(r=>`<button class="${D.rows.includes(r)?'sel':''}" onclick="tgl(${r})">แถว ${r}</button>`).join('')+'</div>';
+  if(c.f){const fs=S.formulas[c.k]||[];h+=`<h3>3. เลือก${c.f=='ปุ๋ย'?'สูตรปุ๋ย':'ยา'}</h3>`+(fs.length?fs.map((f,i)=>`<button class="big ${f==D.formula?'sel':''}" onclick="D.formula=S.formulas[D.cat][${i}];render()">${esc(f)}</button>`).join(''):'<div class=card>ยังไม่มีรายการ ให้เจ้าของเพิ่มในชีต Orchard_Formulas</div>')}
+  if(c.note)h+=`<h3>3. รายละเอียด</h3><input id=nt value="${esc(D.note)}" oninput="D.note=this.value;bar()" placeholder="พิมพ์สั้นๆ ว่าทำอะไร">`}
+ return h}
+function pick(k){if(D.plot!=k){D.plot=k;D.rows=[]}render()}
+function tgl(r){const i=D.rows.indexOf(r);if(i<0)D.rows.push(r);else D.rows.splice(i,1);render()}
+function allRows(){const pl=S.plots.find(x=>x.k==D.plot);D.rows=Array.from({length:Math.ceil(pl.count/S.per)},(_,i)=>i+1);render()}
+function bar(){const b=$('#bar');if(scr!='cat'||!S||!me){b.style.display='none';return}
+ const c=S.cats.find(x=>x.k==D.cat),pl=S.plots.find(x=>x.k==D.plot);
+ const miss=!pl?'เลือกแปลง':!D.rows.length?'เลือกแถว':c.f&&!D.formula?'เลือก'+(c.f=='ปุ๋ย'?'สูตรปุ๋ย':'ยา'):c.note&&!D.note.trim()?'พิมพ์รายละเอียด':'';
+ b.style.display='block';
+ b.firstElementChild.innerHTML=`<small>${esc(c.k)}${D.formula?' · '+esc(D.formula):''}${pl?' · '+esc(pl.n):''}${D.rows.length?' · แถว '+rng(D.rows.join(','))+' ('+cnt(pl,D.rows)+' ต้น)':''}</small><button class="big ${miss?'':'sel'}" style="margin:6px 0 0;text-align:center" ${miss?'disabled':''} onclick="save()">${miss?'ยังต้อง'+miss:'✅ บันทึก'}</button>`}
+function save(){
+ const c=S.cats.find(x=>x.k==D.cat),pl=S.plots.find(x=>x.k==D.plot),rows=D.rows.slice().sort((a,b)=>a-b),note=D.note.trim();
+ const cid='W'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ S.log.push({id:cid,t:hhmm(),by:me,cat:c.k,plot:pl.k,rows:rows.join(','),n:cnt(pl,rows),detail:[D.formula,note].filter(Boolean).join(' · ')});
+ push('workSave',{cid,cat:c.k,plot:pl.k,rows,formula:D.formula,note,by:me});toast('บันทึกแล้ว ✓');go('home')}
+function cancel(id){if(!confirm('ยกเลิกรายการนี้?'))return;S.log=S.log.filter(l=>l.id!=id);push('workCancel',{id});render()}
+function Wrep(){
+ let h=`<button onclick="repBack()">← ย้อนกลับ</button><h2>แจ้งปัญหา</h2>`;
+ if(!rep.type)return h+'<b>เป็นอะไร?</b>'+CFG.probs.map(k=>`<button class=big onclick="rep.type='${k}';render()">${PB[k]||''} ${esc(k)}</button>`).join('');
+ const pl=S.plots.find(x=>x.k==rep.plot);
+ h+=`<div class=card>${PB[rep.type]||''} ${esc(rep.type)}${rep.tree?' · ต้น '+esc(rep.tree):rep.plot?' · '+esc(pn(rep.plot))+(rep.row?' แถว '+rep.row:''):''}</div>`;
+ if(rep.tree)return h+'<button class="big sel" onclick="sendRep()">✅ ส่งให้เจ้าของ</button>';
+ if(!rep.plot)return h+'<b>อยู่แปลงไหน?</b>'+S.plots.map(p=>`<button class=big onclick="rep.plot='${p.k}';render()">${esc(p.n)}</button>`).join('')+'<p class=m>หรือสแกน QR ที่ต้นไม้ จะข้ามขั้นตอนนี้ได้</p>';
+ if(!rep.row)return h+'<b>แถวที่?</b><div class=grid3>'+Array.from({length:Math.ceil(pl.count/S.per)},(_,i)=>`<button onclick="rep.row=${i+1};render()">${i+1}</button>`).join('')+'</div>';
+ const m=Math.min(S.per,pl.count-(rep.row-1)*S.per);
+ return h+'<b>ต้นที่? (นับจากหัวแถว)</b><div class=grid3>'+Array.from({length:m},(_,i)=>`<button onclick="rep.tree='${rep.plot}-${pad((rep.row-1)*S.per+i+1)}';render()">${i+1}</button>`).join('')+'</div>'}
+function repBack(){if(START&&rep.tree){if(rep.type)delete rep.type;else scr='home'}else if(rep.tree)delete rep.tree;else if(rep.row)delete rep.row;else if(rep.plot)delete rep.plot;else if(rep.type)delete rep.type;else scr='home';render()}
+function sendRep(){push('workReport',{type:rep.type,tree:rep.tree,by:me});toast('ส่งแล้ว: '+rep.type+' '+rep.tree);START='';scr='home';rep={};render()}
+saveQ();addEventListener('online',flush);setInterval(flush,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!QM.length)load(true)});
+load().then(()=>{if(START&&me)go('rep');flush()});
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
